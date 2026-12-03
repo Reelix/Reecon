@@ -8,6 +8,9 @@ namespace Reecon
 {
     internal static class MySql // Port 3306
     {
+        // SHOW VARIABLES LIKE 'plugin_dir';
+        // - If existing, copy a DLL in there and CREATE FUNCTION sys_eval RETURNS STRING SONAME 'exploit.dll';
+        // - SELECT run_cmd('type C:\\Windows\\win.ini');
         public static (string PortName, string PortData) GetInfo(string target, int port)
         {
             string toReturn = "";
@@ -18,10 +21,14 @@ namespace Reecon
                 // An Error
                 int errorCode = int.Parse(serverInfo.Version.Split('|')[0]); // 1130 = // ER_HOST_NOT_PRIVILEGED
                 string errorMessage = serverInfo.Version.Split('|')[1];
-                toReturn += $"- Cannot Connect: {errorMessage} (Error Code: {errorCode})" + Environment.NewLine;
+                toReturn += $"- Cannot Connect: {errorMessage}" + Environment.NewLine;
                 if (errorCode == 1130)
                 {
                     toReturn += "-- The MySQL host blocks access to your IP - No other info can be gained.";
+                }
+                else
+                {
+                    toReturn += "-- Unknown MySQL error code - Bug Reelix: " + errorCode;
                 }
 
                 return ("MySQL", toReturn);

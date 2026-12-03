@@ -115,12 +115,6 @@ namespace Reecon
                 Console.WriteLine("Check Complete");
             }
             */
-            else if (args.Contains("-winrm-brute"))
-            {
-                WinRm.WinRmBrute(args);
-                Console.ResetColor();
-                return;
-            }
             else if (args.Contains("-web") || args.Contains("--web"))
             {
                 Web.GetInfo(args);
@@ -260,14 +254,8 @@ namespace Reecon
         {
             PortInfo.LoadPortInfo();
 
-            Console.Write("Scanning: " + _target);
-            Console.Write(" (Port");
-            if (portsToScan.Count > 1)
-            {
-                Console.Write("s");
-            }
-
-            Console.WriteLine(": " + string.Join(",", portsToScan) + ")");
+            string portLabel = portsToScan.Count > 1 ? "Ports" : "Port";
+            Console.WriteLine($"Scanning: {_target} ({portLabel}: {string.Join(",", portsToScan)}) at {DateTime.Now:yyyy-MM-dd HH:mm}");
 
             // Multi-threaded scan
             foreach (int port in portsToScan)

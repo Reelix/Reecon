@@ -25,7 +25,7 @@ namespace Reecon
 
         public static void ShowBanner()
         {
-            Console.WriteLine("Reecon - Version 0.43 ( https://github.com/Reelix/Reecon )".Recolor(Recolor.Yellow));
+            Console.WriteLine("Reecon - Version 0.44 ( https://github.com/Reelix/Reecon )".Recolor(Recolor.Yellow));
         }
         
         public static void ShowHelp(bool includeBanner = true)
@@ -287,6 +287,7 @@ namespace Reecon
         }
 
         // This is for custom requests where you know the actual bytes to send
+        // It takes a list of byte arrays for multiple packet scenarios
         public static byte[] BannerGrabBytes(string ip, int port, List<byte[]> bytesToSend, int bufferSize = 1024)
         {
             byte[] buffer = new byte[bufferSize];
@@ -310,21 +311,17 @@ namespace Reecon
                     {
                         bannerGrabSocket.Send(cmdBytes);
                         
-                        // Loop indefinately until we receive no more bytes
-                        // There's a bug on some services that they send data in segments
-                        // Was previously sleeping and waiting for everything, but this is better
-
-                        while (true)
+                        int receivedBytes = bannerGrabSocket.Receive(buffer);
+                        if (receivedBytes > 0)
                         {
-                            int receivedBytes = bannerGrabSocket.Receive(buffer);
-                            // Console.WriteLine("Received: " + receivedBytes);
-                            if (receivedBytes > 0)
+                            accumulatedData.AddRange(buffer.Take(receivedBytes));
+                            
+                            Thread.Sleep(500);
+                            
+                            while (bannerGrabSocket.Available > 0)
                             {
-                                accumulatedData.AddRange(buffer.Take(receivedBytes));
-                            }
-                            else
-                            {
-                                break;
+                                int extra = bannerGrabSocket.Receive(buffer);
+                                accumulatedData.AddRange(buffer.Take(extra));
                             }
                         }
                     }

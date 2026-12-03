@@ -24,12 +24,12 @@ namespace Reecon
 
             // Support the weird chars people use on Social Media
             Console.OutputEncoding = System.Text.Encoding.UTF8;
-            Console.WriteLine("Warning: The OSINT Module is still in early development and will probably break / give incorrect information".Recolor(Recolor.Red));
+            
             string username = args[1];
             Console.WriteLine($"Searching for {username}...");
 
             // Keep this in alphabetical order
-
+            
             GetGithubInfo(username);
             // TODO - Google - Gaia ID? 
             GetHackerOneInfo(username);
@@ -188,14 +188,20 @@ namespace Reecon
         private static void GetPastebinInfo(string username)
         {
             Web.HttpInfo httpInfo = Web.GetHttpInfo($"https://pastebin.com/u/{username}");
-            if (httpInfo.StatusCode != HttpStatusCode.NotFound)
+            
+            if (httpInfo.StatusCode == HttpStatusCode.OK)
             {
                 Console.WriteLine("- Pastebin: Found");
                 Console.WriteLine($"-- Link: https://pastebin.com/u/{username}");
             }
-            else
+            else if (httpInfo.StatusCode == HttpStatusCode.NotFound)
             {
                 Console.WriteLine("- Pastebin: Not Found");
+            }
+            // This once gave a false positive, so I refactored it and added this - Still not sure what it returned. 
+            else
+            {
+                Console.WriteLine("- Pastebin: Unknown - Bug Reelix - "  + httpInfo.StatusCode);
             }
         }
 
@@ -343,37 +349,11 @@ namespace Reecon
                 try
                 {
                     Console.WriteLine("-- Name: " + httpInfo.PageTitle.Replace(" on Twitter", ""));
-
-                    // Split into segments
-                    string pageText = httpInfo.PageText;
-                    List<string> tableList = new();
-                    tableList.AddRange(pageText.Split("<table", StringSplitOptions.RemoveEmptyEntries));
-
-                    // Find Bio
-                    string profileInfo = tableList.First(x => x.Trim().StartsWith("class=\"profile-details\">"));
-                    string bio = profileInfo.Remove(0, profileInfo.IndexOf("<div class=\"bio\">", StringComparison.Ordinal) + 58);
-                    bio = bio.Substring(0, bio.IndexOf("</div>", StringComparison.Ordinal)).Trim();
-                    if (bio.Trim() != "")
-                    {
-                        Console.WriteLine("-- Bio: " + bio);
-                    }
-
-                    // Find Stats
-                    string profileStats = tableList.First(x => x.Trim().StartsWith("class=\"profile-stats\">"));
-                    List<string> statList = profileStats.Split("<td", StringSplitOptions.RemoveEmptyEntries).ToList();
-                    // 0 = N/A, 1 = Tweets, 2 = Following, 3 = Followers
-                    string tweetCount = statList[1].Remove(0, statList[1].IndexOf("statnum", StringComparison.Ordinal) + 9);
-                    tweetCount = tweetCount.Substring(0, tweetCount.IndexOf('<'));
-                    Console.WriteLine("-- Tweets: " + tweetCount);
-
-                    // Tweets - To do
-                    // List<string> tweetCount = tableList.Count(x => x.Trim().StartsWith("class=\"tweet  \"")).ToList();
-                    // Console.WriteLine("-- Tweets: " + tweetCount + (tweetCount == 20 ? "+" : ""));
+                    // May parse the rest later
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine("-- Twitter OSINT is currently broken - " + ex.Message + " - Bug Reelix!");
-                    General.HandleUnknownException(ex);
                 }
             }
             else if (httpInfo.StatusCode == HttpStatusCode.TemporaryRedirect)
@@ -397,7 +377,7 @@ namespace Reecon
             if (httpInfo.StatusCode == HttpStatusCode.OK && httpInfo.PageTitle != null)
             {
                 string youtubeUsername = httpInfo.PageTitle.Replace(" - YouTube", "");
-                Console.WriteLine("- YouTube: " + "Found".Recolor(Recolor.Green));
+                Console.WriteLine("- YouTube - Channel: " + "Found".Recolor(Recolor.Green));
                 Console.WriteLine($"-- Link: https://www.youtube.com/{username}");
                 Console.WriteLine($"-- Name: {youtubeUsername}");
 
@@ -411,6 +391,7 @@ namespace Reecon
                     description = description.Substring(0, description.IndexOf("\">", StringComparison.Ordinal));
                     if (description.Trim() != "")
                     {
+                        description = description.Trim();
                         Console.WriteLine("-- Description: " + description);
                     }
                 }
@@ -419,7 +400,7 @@ namespace Reecon
             {
                 Console.WriteLine("- YouTube: Not Found");
             }
-            else if (httpInfo.StatusCode == HttpStatusCode.Moved)
+            else if (httpInfo.StatusCode == HttpStatusCode.Moved || httpInfo.StatusCode == HttpStatusCode.SeeOther)
             {
                 if (httpInfo.ResponseHeaders.Location != null)
                 {

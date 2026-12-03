@@ -212,6 +212,7 @@ namespace Reecon
                                 case "MQTT" : portInfo = MQTT.GetInfo(target, port); break;
                                 case "HTTPS": portInfo = Https.GetInfo(target, port); break;
                                 case "SMB": portInfo = Smb.GetInfo(target, port); break;
+                                case "RDP": portInfo = RDP.GetInfo(target, port); break;
                                 case "Rsync": portInfo = Rsync.GetInfo(target, port); break;
                                 case "NFS": portInfo = Nfs.GetInfo(target, port); break;
                                 case "Squid": portInfo = Squid.GetInfo(target, port); break;
@@ -219,7 +220,7 @@ namespace Reecon
                                 case "SVN": portInfo = Svn.GetInfo(target, port); break;
                                 case "PostgreSQL": portInfo = PostgreSQL.GetInfo(target, port); break;
                                 case "VNC": portInfo = Vnc.GetInfo(target, port); break;
-                                case "WinRM": portInfo = WinRm.GetInfo(target, port); break;
+                                case "WinRM": portInfo = WsMan.GetInfo(target, port); break; // Both base WsMan and Windows' WinRM variant
                                 case "Redis": portInfo = Redis.GetInfo(target, port); break;
                                 case "AJP13": portInfo = Ajp13.GetInfo(target, port); break;
                                 case "Elasticsearch": portInfo = Elasticsearch.GetInfo(target, port); break;
@@ -407,11 +408,11 @@ namespace Reecon
                     || bannerString.Trim().StartsWith("<!DOCTYPE html>") // General HTML
                     )
                 {
-                    // WinRM - HTTP with special stuff
+                    // WsMan - HTTP with special stuff (Probably WinRM)
                     if (bannerString.Contains("Server: Microsoft-HTTPAPI/2.0"))
                     {
-                        unknownPortResult += $"Port {port} - WinRM".Recolor(Recolor.Green);
-                        (string PortName, string PortData) portInfo = WinRm.GetInfo(target, port);
+                        (string PortName, string PortData) portInfo = WsMan.GetInfo(target, port);
+                        unknownPortResult += $"Port {port} - {portInfo.PortName}".Recolor(Recolor.Green);
                         Console.WriteLine(unknownPortResult + Environment.NewLine + portInfo.PortData + Environment.NewLine);
                     }
                     else
@@ -470,9 +471,13 @@ namespace Reecon
                 // This is the "ISO-on-TCP" standard that RDP has used since its inception (inherited from the T.120 protocol). <--- AI - To Verify
                 else if (bannerBytes[0] == 0x03 && bannerBytes[1] == 0x00 && bannerBytes[2] == 0x00 && bannerBytes[3] == 0x13 && bannerBytes[4] == 0x0e && bannerBytes[5] == 0xd0)
                 {
-                    unknownPortResult += $"Port {port} - RDP".Recolor(Recolor.Green) + Environment.NewLine;
-                    unknownPortResult += "- Bug Reelix to get more info on this (nmap has lots)";
-                    Console.WriteLine(unknownPortResult + Environment.NewLine);
+                    (string PortName, string PortData) portInfo = RDP.GetInfo(target, port);
+                    unknownPortResult += $"Port {port} - {portInfo.PortName}".Recolor(Recolor.Green);
+                    Console.WriteLine(unknownPortResult + Environment.NewLine + portInfo.PortData + Environment.NewLine);
+                    
+                    // RDP sometimes has multiple responses for the initial banner grab requests
+                    // We've identified it specifically enough, so can discard the others 
+                    break;
                 }
                 // Redis
                 else if (bannerString == "-ERR unknown command 'Woof'")
@@ -674,7 +679,7 @@ namespace Reecon
                     {
                         unknownPortResult += $"Port {port} - Unknown".Recolor(Recolor.Green) + Environment.NewLine;
                         unknownPortResult += $"- Unknown Single Response: -->{bannerString}<-- (Len: {bannerBytes.Count})" + Environment.NewLine;
-                        if (bannerBytes.Count < 75)
+                        if (bannerBytes.Count < 500 && !bannerString.StartsWith("Reecon")) // Reecon means it was dealt with elsewhere
                         {
                             unknownPortResult += $"- Numeric Bytes: {string.Join(",", bannerBytes)}" + Environment.NewLine;
                         }
@@ -709,6 +714,7 @@ namespace Reecon
                         else
                         {
                             unknownPortResult += "- Unknown Response: -->" + Encoding.UTF8.GetString(theBanner.ToArray()).Recolor(Recolor.Orange) + "<--" + Environment.NewLine;
+                            unknownPortResult += "- Unknown Response Bytes: " + string.Join(",", theBanner.ToArray()) + Environment.NewLine;
                             showNmapResponse = true;
                         }
                     }

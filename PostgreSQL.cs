@@ -10,6 +10,12 @@ namespace Reecon
         public static (string PortName, string PortData) GetInfo(string target, int port)
         {
             /*
+            Sample Exploitation:
+            
+            SELECT string_agg(rolname, ', ') FROM pg_roles
+            - pg_execute_server_program -> allows a non-superuser role to execute arbitrary system commands on the underlying host via PostgreSQL mechanisms (like COPY ... FROM PROGRAM)
+             */
+            /*
             string toReturn = "";
             // Thanks Metasploit!
             List<string> userList = new() { "postgres", "scott", "admin" };

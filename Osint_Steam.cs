@@ -11,7 +11,7 @@ namespace Reecon
         public static string GetInfo(string name)
         {
             // Direct profile
-            string profileName = GetProfileName(name);
+            string profileName = GetProfileInfo(name);
             if (profileName != "")
             {
                 profileName += Environment.NewLine;
@@ -22,21 +22,55 @@ namespace Reecon
             return profileName + searchResult.Trim(Environment.NewLine.ToCharArray());
         }
 
-        private static string GetProfileName(string name)
+        private static string GetProfileInfo(string name)
         {
+            string profileInfo = "";
             if (name.Contains(' '))
             {
                 // Steam usernames cannot contain spaces
                 return "";
             }
+            
+            // Formatting is fine - Try to get the profile
             string profileText = Web.DownloadString($"https://steamcommunity.com/id/{name}").Text;
+            
+            // The profile doesn't exist
+            if (profileText.Contains("The specified profile could not be found."))
+            {
+                return "";
+            }
+            
+            // It exists - Let's try get some data!
+            
+            // Profile Name
+            if (profileText.Contains("actual_persona_name"))
+            {
+                string profileName = profileText.Remove(0, profileText.IndexOf("actual_persona_name", StringComparison.Ordinal) + 21);
+                profileName = profileName.Substring(0, profileName.IndexOf("</span>", StringComparison.Ordinal));
+                
+                profileInfo = $"-- Profile: https://steamcommunity.com/id/{name} - {profileName}" + Environment.NewLine;
+            }
+            
+            // Profile Picture
+            List<string> profileLines = profileText.Split(Environment.NewLine.ToCharArray()).ToList();
+            string profilePicture = profileLines.First(line => line.Contains("_full.jpg") && line.Contains("prefers-reduced-motion"));
+            profilePicture = profilePicture.Remove(0, profilePicture.IndexOf("srcset=", StringComparison.Ordinal) + 8);
+            profilePicture = profilePicture.Substring(0, profilePicture.IndexOf("\">", StringComparison.Ordinal));
+            profileInfo += $"--- Profile Picture: {profilePicture}" + Environment.NewLine;
+            
+            // Real Name
             if (profileText.Contains("<bdi>") && !profileText.Contains("<bdi></bdi>"))
             {
-                string profileName = profileText.Remove(0, profileText.IndexOf("<bdi>", StringComparison.Ordinal) + 5);
-                profileName = profileName.Substring(0, profileName.IndexOf("</bdi>", StringComparison.Ordinal));
-                return $"-- Profile: https://steamcommunity.com/id/{name}" + Environment.NewLine + "-- Real Name: " + profileName;
+                string realName = profileText.Remove(0, profileText.IndexOf("<bdi>", StringComparison.Ordinal) + 5);
+                realName = realName.Substring(0, realName.IndexOf("</bdi>", StringComparison.Ordinal));
+                profileInfo += $"--- Real Name: {realName}" + Environment.NewLine + Environment.NewLine;
             }
-            return "";
+            else if (profileText.Contains("profile_private_info"))
+            {
+                profileInfo += "--- Profile marked as private";
+            }
+
+            return profileInfo;
         }
 
         private static string GetSearchInfo(string name)
@@ -95,6 +129,10 @@ namespace Reecon
                 steamCountry = steamCountry.Remove(0, 10);
                 steamCountry = steamCountry.Substring(0, steamCountry.IndexOf("&nbsp;", StringComparison.Ordinal));
                 steamCountry = steamCountry.Trim('\n').Trim('\t');
+                if (steamCountry.Contains("<br />"))
+                {
+                    steamCountry = steamCountry.Remove(0,  steamCountry.LastIndexOf("<br />", StringComparison.Ordinal) + 6).Trim();
+                }
                 if (steamCountry.Length > 0)
                 {
                     toReturn += $"--- Location: {steamCountry}" + Environment.NewLine;

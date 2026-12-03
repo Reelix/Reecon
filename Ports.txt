@@ -29,9 +29,10 @@
 3268|LDAP|LDAP (Global Catalog)
 3269|N/A|LDAP (Global Catalog) over SSL
 3306|MySQL|MySQL
-3389|N/A|Remote Desktop
+3389|RDP|Remote Desktop
 3632|N/A|Distributed Compiler (distcc)
 3690|SVN|SVN (Subversion)
+4190|N/A|ManageSieve (RFC 5804)
 4369|EPMD|Erlang Port Mapper Daemon (EPMD)
 5222|N/A|Jabber
 5269|N/A|xmpp-server

@@ -20,6 +20,18 @@ public static class ApiKey
         bool found = false;
         // https://github.com/streaak/keyhacks
         
+        // Anthropic
+        if (Regex.IsMatch(apiKey, @"^sk-ant-api03-[A-Za-z0-9_-]{93}AA$"))
+        {
+            found = true;
+            Console.WriteLine("Potential Anthropic API Key - Bug Reelix to implement a test.");
+            /*
+             * curl https://api.anthropic.com/v1/models \
+                       -H "x-api-key: sk-ant-api03-q7N_4m.....1sE6uA9zR2fAA" \
+                       -H "anthropic-version: 2023-06-01"
+               {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"},"request_id":"req_011CgEzQavMkUJiNVXTcWJzL"}
+             */
+        }
         // Discord
         if (Regex.IsMatch(apiKey, "/[\\w-]{24}\\.[\\w-]{6}\\.[\\w-]{27,}/\r\n\r\n"))
         {
@@ -159,6 +171,35 @@ public static class ApiKey
             // Timezone - TODO
         }
 
+        // OpenAI
+        if (Regex.IsMatch(apiKey, @"^sk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,74}T3BlbkFJ[A-Za-z0-9_-]{20,74}$"))
+        {
+            found = true;
+            Console.WriteLine("Matches an OpenAI API Key - Bug Reelix for testing.");
+            // Note: The following is an invalid API Key
+            // curl https://api.openai.com/v1/models -H "Authorization: Bearer sk-proj-q7Vn2Rm9Xk4Lp8Tw3Yz6.........Kl"
+        }
+        // SkillHub
+        if (Regex.IsMatch(apiKey, "^sk-sh-[a-fA-F0-9]{32}$"))
+        {
+            found = true;
+            Console.WriteLine("Matches SkillHub API Key Format - Bug Reelix to implement a test for this.");
+            /*
+             * curl https://www.skillhub.club/api/v1/anthropic/messages \
+                       -H "x-api-key: sk-sh-d6c976f8b9cfbd6863bd1f4d3e61d4f2" \
+                       -H "anthropic-version: 2023-06-01" \
+                       -H "content-type: application/json" \
+                       -d '{
+                     "model": "claude-sonnet-4-5-20250929",
+                     "max_tokens": 5,
+                     "messages": [
+                       {"role": "user", "content": "Hi"}
+                     ]
+                   }'
+               {"error":{"type":"invalid_api_key","message":"Invalid or inactive API key","request_id":"req_mvhrys8t_ct9r4e"}}
+            */
+        }
+        
         // Shodan
         if (Regex.IsMatch(apiKey, "^[a-zA-Z0-9]{32}$"))
         {
