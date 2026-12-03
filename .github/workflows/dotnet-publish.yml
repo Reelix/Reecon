@@ -31,7 +31,7 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.103'
+          dotnet-version: '11.0.x'
 
       - name: Publish Native AOT
         shell: bash
@@ -58,7 +58,7 @@ jobs:
   build-musl:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:10.0-alpine
+      image: mcr.microsoft.com/dotnet/sdk:11.0-alpine
     steps:
       - uses: actions/checkout@v4
 
